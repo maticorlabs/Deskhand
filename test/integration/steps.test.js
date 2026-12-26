@@ -44,6 +44,12 @@ test('commands', async (t) => {
     const failed = await app.one('run_powershell', { script: 'Write-Output before; throw "broken"' }, true);
     assert.equal(failed.state, 'failed');
     assert.match(failed.error, /code 1[\s\S]*before[\s\S]*broken/);
+    const shown = await app.one('run_powershell', { script: 'Write-Output before; Get-Item missing.txt; Write-Output after' }, true);
+    assert.match(shown.error, /code 1[\s\S]*before[\s\S]*after[\s\S]*missing\.txt/);
+    // An empty card reader or DVD drive makes Get-PSDrive note such an error by itself.
+    const hidden = await app.one('run_powershell', { script: 'Get-Item missing.txt -ErrorAction SilentlyContinue; Write-Output after' }, true);
+    assert.equal(hidden.state, 'done', hidden.error);
+    assert.equal(hidden.output, 'after');
     const slow = await app.one('run_powershell', { script: 'Write-Output started; Start-Sleep 30', timeout_seconds: 3 });
     assert.match(slow.error, /time limit of 3 seconds/);
   });

@@ -8,6 +8,9 @@ import { findProgram, judgePowershell, judgeProgram } from '../policy/commands.j
 const folder = { type: 'string', maxLength: 240, description: 'Working folder inside the allowed folders. Default: the first allowed folder.' };
 const timeout = { type: 'integer', minimum: 1, maximum: 3600, default: 60, description: 'Time limit in seconds.' };
 
+// PowerShell noted errors. It also notes those that a command hides on purpose or by itself, such as a drive without a disk.
+const NOTED_ERRORS = 87_001;
+
 // Reads one Base64 line with the script and its values, so that nothing has to be quoted.
 const START = `
 $ProgressPreference = 'SilentlyContinue'
@@ -20,7 +23,7 @@ Remove-Variable dh_in, dh_part -ErrorAction SilentlyContinue
 $Error.Clear(); $global:LASTEXITCODE = 0
 try { . $dh_script | Out-String -Stream -Width 220 } catch { [Console]::Error.WriteLine(($_ | Out-String).Trim()); exit 1 }
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
-if ($Error.Count) { exit 1 }
+if ($Error.Count) { exit ${NOTED_ERRORS} }
 exit 0
 `;
 const ENCODED_START = Buffer.from(START, 'utf16le').toString('base64');
@@ -39,7 +42,9 @@ function report(result, seconds) {
   const output = [result.stdout.trimEnd(), result.stderr.trim() && `Error output:\n${result.stderr.trim()}`].filter(Boolean).join('\n\n');
   const note = result.cut ? '\n\n(The output was longer and was cut off.)' : '';
   if (result.timedOut) throw new StepError(`The time limit of ${seconds} seconds was reached, so the command was ended.${output ? `\n\n${output}` : ''}`, 'Give the step more time if it needs it.');
-  if (result.code !== 0) throw new StepError(`The command ended with code ${result.code}.${output ? `\n\n${output}${note}` : ''}`);
+  // Only errors that were shown count as a failure.
+  const code = result.code !== NOTED_ERRORS ? result.code : result.stderr.trim() ? 1 : 0;
+  if (code !== 0) throw new StepError(`The command ended with code ${code}.${output ? `\n\n${output}${note}` : ''}`);
   return { text: (output || '(no output)') + note, value: result.stdout.trimEnd(), foreign: 'output of a command' };
 }
 
