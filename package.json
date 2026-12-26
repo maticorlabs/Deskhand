@@ -1,0 +1,31 @@
+{
+  "name": "deskhand",
+  "version": "1.0.0",
+  "description": "A local PC operator for Windows: sites, forms, sign-ins, mail, commands and desktop programs, with your approval.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "os": [
+    "win32"
+  ],
+  "scripts": {
+    "start": "node src/main.js start",
+    "build": "node scripts/check.mjs",
+    "demo": "node --disable-warning=ExperimentalWarning scripts/demo.mjs",
+    "test": "node scripts/test.mjs unit integration api e2e",
+    "test:unit": "node scripts/test.mjs unit",
+    "test:integration": "node scripts/test.mjs integration",
+    "test:api": "node scripts/test.mjs api",
+    "test:e2e": "node scripts/test.mjs e2e"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
+    "imapflow": "2.15.2",
+    "mailparser": "3.15.12",
+    "nodemailer": "11.2.0",
+    "playwright-core": "1.66.1"
+  }
+}
